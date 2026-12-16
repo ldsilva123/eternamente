@@ -1,4 +1,5 @@
 "use client";
+import Portrait from "@/components/Portrait";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Flower2, Plus } from "lucide-react";
@@ -9,6 +10,7 @@ type C = { id: string; body: string; created_at: string; memorial_id: string };
 type M = {
   id: string;
   name: string;
+  created_by?: string;
   photo_url?: string;
   birth_date: string;
   death_date: string;
@@ -21,7 +23,7 @@ export default function Feed() {
   useEffect(() => {
     const sb = createClient();
     sb.from("memorials")
-      .select("id,name,slug,photo_url,birth_date,death_date")
+      .select("id,name,slug,created_by,photo_url,birth_date,death_date")
       .limit(60)
       .then(async ({ data: mem }) => {
         const list = (mem as M[]) || [];
@@ -69,16 +71,12 @@ export default function Feed() {
         ))}
         {items.length === 0 &&
           ms.map((m) => (
-            <Link
-              key={m.id}
-              href={`/memorial/${m.slug}`}
-              className="card mcard row"
-            >
-              <div className="avatar">
-                {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
-              </div>
-              <strong>{m.name}</strong>
-            </Link>
+            <article key={m.id} className="card mcard row linked">
+              <Portrait person={m} />
+              <Link href={`/memorial/${m.slug}`}>
+                <strong>{m.name}</strong>
+              </Link>
+            </article>
           ))}
       </div>
     </AppShell>

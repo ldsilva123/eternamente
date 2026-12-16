@@ -1,4 +1,5 @@
 "use client";
+import { PortraitSession } from "./Portrait";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -41,7 +42,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
       </aside>
-      <main className="main fade">{children}</main>
+      <main className="main fade">
+        <PortraitSession>{children}</PortraitSession>
+      </main>
       <nav className="tabbar">
         {NAV.filter(
           (n) => n.href !== "/notificacoes" && n.href !== "/agencias",

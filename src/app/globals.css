@@ -862,3 +862,107 @@ body {
     padding: 10px 14px;
   }
 }
+.linked {
+  position: relative;
+}
+.linked > a:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.portrait {
+  width: fit-content;
+  flex-shrink: 0;
+}
+.portrait .avatar,
+.photoModal .avatar {
+  display: grid;
+  place-items: center;
+}
+.photoButton {
+  display: block;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  border-radius: 50%;
+}
+.camera {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  border: 2px solid ivory;
+  border-radius: 50%;
+  color: white;
+}
+.portraitLarge {
+  margin: 0 auto 18px;
+}
+.portraitLarge .avatar {
+  width: 100px;
+  height: 100px;
+  font-size: 36px;
+}
+.portraitLarge .photoButton {
+  margin: auto;
+}
+.photoModal {
+  margin: auto;
+  background: var(--bg);
+  color: var(--text);
+  border: none;
+  border-radius: 16px;
+  width: min(410px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  text-align: center;
+  padding: 24px;
+}
+.photoModal::backdrop {
+  background: #09282999;
+  backdrop-filter: blur(4px);
+}
+.photoModal h2 {
+  font: normal 28px var(--display);
+  margin: 8px 0 16px;
+}
+.photoModal canvas,
+.photoModal .avatar {
+  display: block;
+  width: min(230px, 32vh, 70vw);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 12px auto 18px;
+}
+.photoModal .avatar {
+  display: grid;
+  font-size: 60px;
+}
+.photoModal label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  min-height: 36px;
+}
+.photoModal input[type="range"] {
+  accent-color: var(--accent);
+  width: 65%;
+}
+.photoModal .row {
+  justify-content: center;
+  margin-top: 18px;
+}
+.photoModal .sub {
+  font-size: 13px;
+}
+.photoModal > .btn {
+  margin: 12px auto 6px;
+}

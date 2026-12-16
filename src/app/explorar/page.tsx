@@ -1,4 +1,5 @@
 "use client";
+import Portrait from "@/components/Portrait";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 type M = {
   id: string;
   name: string;
+  created_by?: string;
   photo_url?: string;
   birth_date: string;
   death_date: string;
@@ -24,7 +26,7 @@ export default function Explorar() {
       setLoading(true);
       let query = createClient()
         .from("memorials")
-        .select("id,name,slug,photo_url,birth_date,death_date")
+        .select("id,name,slug,created_by,photo_url,birth_date,death_date")
         .limit(40);
       if (q.trim()) query = query.ilike("name", `%${q.trim()}%`);
       const { data } = await query;
@@ -58,20 +60,20 @@ export default function Explorar() {
       </div>
       <div className="grid">
         {list.map((m) => (
-          <Link key={m.id} href={`/memorial/${m.slug}`} className="card mcard">
-            <div className="avatar">
-              {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
-            </div>
-            <h3 className="serif" style={{ marginTop: 14, fontSize: 20 }}>
-              {m.name}
-            </h3>
-            <span className="sub">
-              {m.birth_date.slice(0, 4)} – {m.death_date.slice(0, 4)}
-            </span>
-            <p className="sub" style={{ fontSize: 14 }}>
-              View memorial
-            </p>
-          </Link>
+          <article key={m.id} className="card mcard linked">
+            <Portrait person={m} />
+            <Link href={`/memorial/${m.slug}`}>
+              <h3 className="serif" style={{ marginTop: 14, fontSize: 20 }}>
+                {m.name}
+              </h3>
+              <span className="sub">
+                {m.birth_date.slice(0, 4)} – {m.death_date.slice(0, 4)}
+              </span>
+              <p className="sub" style={{ fontSize: 14 }}>
+                View memorial
+              </p>
+            </Link>
+          </article>
         ))}
       </div>
       {!loading && list.length === 0 && (

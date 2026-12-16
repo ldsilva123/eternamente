@@ -1,4 +1,5 @@
 "use client";
+import Portrait from "@/components/Portrait";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -36,7 +37,7 @@ export default function Perfil() {
       )}
       {email && (
         <div className="card row" style={{ marginTop: 24, maxWidth: 480 }}>
-          <div className="avatar">{(name || email)[0].toUpperCase()}</div>
+          <Portrait profile person={{ id: "", name: name || email }} />
           <div style={{ flex: 1 }}>
             <strong>{name || "Your account"}</strong>
             <p className="sub">{email}</p>

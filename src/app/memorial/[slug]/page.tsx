@@ -1,4 +1,5 @@
 "use client";
+import Portrait from "@/components/Portrait";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -152,12 +153,7 @@ export default function MemorialPage() {
         </div>
       )}
       <div className="card tribute">
-        <div
-          className="avatar"
-          style={{ width: 96, height: 96, fontSize: 36, margin: "0 auto 18px" }}
-        >
-          {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
-        </div>
+        <Portrait key={m.id} person={m} large />
         <h1 className="serif" style={{ fontSize: 36 }}>
           {m.name}
         </h1>

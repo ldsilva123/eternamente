@@ -1,4 +1,5 @@
 "use client";
+import Portrait from "@/components/Portrait";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -150,23 +151,20 @@ export default function Family({
               const p = find(c.from_memorial_id)!;
               return (
                 <article className="card" key={p.id}>
-                  <Link
-                    href={"/memorial/" + p.slug + "?family=1"}
-                    className="row"
-                  >
-                    <div className="avatar">
-                      {p.photo_url ? (
-                        <img src={p.photo_url} alt="" />
-                      ) : (
-                        p.name[0]
-                      )}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <small className="overline">{c.relation}</small>
-                      <h3>{p.name}</h3>
-                    </div>
-                    <ArrowUpRight size={18} />
-                  </Link>
+                  <div className="row">
+                    <Portrait person={p} />
+                    <Link
+                      href={"/memorial/" + p.slug + "?family=1"}
+                      className="row"
+                      style={{ flex: 1 }}
+                    >
+                      <div style={{ flex: 1 }}>
+                        <small className="overline">{c.relation}</small>
+                        <h3>{p.name}</h3>
+                      </div>
+                      <ArrowUpRight size={18} />
+                    </Link>
+                  </div>
                   {owner && c.created_by && (
                     <button
                       className="plain"
