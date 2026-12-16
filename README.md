@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# LV Forever
+Node 24. Na raiz do projeto execute
 ```
+npm ci
+cp .env.example .env.local
+```
+Preencha .env.local localmente. As três últimas chaves ficam exclusivamente no servidor. Em produção configure também as variáveis na Vercel com NEXT_PUBLIC_URL=https://lv-forever.com.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Antes de ligar ao Supabase
+Use uma cópia de teste com as tabelas memorials e comments do projeto original. Faça backup e reveja as policies existentes, incluindo permissões de alteração e remoção de fotos. Execute setup.sql uma vez no editor SQL. A leitura dos memoriais e fotografias fica pública. Confirme o consentimento antes da publicação. Só o proprietário pode adicionar fotos (JPEG, PNG ou WebP até 5 MiB). Atribua owner_id manualmente aos memoriais antigos após verificar a titularidade. O painel /agencias representa uma agência por conta, sem equipas. Para ativar uma conta registada substitua os exemplos
+```sql
+insert into public.agencies(owner_id,name) values ('UUID_DA_CONTA','Nome da agência');
+```
+## Stripe
+No modo de teste configure /api/stripe/webhook no domínio HTTPS para checkout.session.completed, checkout.session.async_payment_succeeded e customer.subscription.created, updated e deleted (prefixo customer.subscription. nos três). Use o segredo desse endpoint. O histórico fica em stripe_events. Não há atribuição automática de benefícios Premium. As notificações internas atualizam a cada 30 segundos na página Updates. Uma compra sem memorial associado fica apenas no histórico.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Executar
+```
+npm run dev
+```
+Abra http://localhost:3000. Crie um memorial, envie um JPEG, recarregue e confirme a imagem. Teste com outra conta e confirme a recusa de escrita. Valide o pagamento de teste e a notificação do titular antes de publicar.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Verificação local
+```
+npm install --no-save @electric-sql/pglite
+node tests/check.mjs
+npm run build
+```
+O teste usa PostgreSQL temporário, tabelas simuladas de Storage e transporte Supabase simulado. Não transfere imagens nem efetua pagamentos.

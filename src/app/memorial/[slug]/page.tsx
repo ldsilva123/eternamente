@@ -1,167 +1,373 @@
-'use client'
-export const dynamic = 'force-dynamic'
-import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
-import Link from 'next/link'
-import AppShell from '@/components/AppShell'
-import CemeteryScene from '@/components/CemeteryScene'
-import { createClient } from '@/lib/supabase/client'
-import { Flower2, Plus, Share2, GitBranch, Heart } from 'lucide-react'
+"use client";
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Flower2, Share2, Heart, Plus, ImagePlus } from "lucide-react";
+import AppShell from "@/components/AppShell";
+import ShareSheet from "@/components/ShareSheet";
+import { createClient } from "@/lib/supabase/client";
 
-type Memorial = { id: string; slug: string; name: string; birth_date: string; death_date: string; quote?: string }
-type Comment = { id: string; body: string; created_at: string }
+export const dynamic = "force-dynamic";
 
-function fmt(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
-}
+type Mem = {
+  id: string;
+  name: string;
+  slug: string;
+  bio?: string | null;
+  birth_date?: string | null;
+  death_date?: string | null;
+};
+type Comment = { id: string; body: string; created_at: string };
+
+const FAMILY: Record<string, { name: string; slug: string; rel: string }[]> = {
+  "maria-helena-sousa": [
+    { name: "José Sousa", slug: "jose-sousa", rel: "Husband" },
+    { name: "Pedro Sousa", slug: "pedro-sousa", rel: "Son" },
+    { name: "Ana Sousa", slug: "ana-sousa", rel: "Daughter" },
+  ],
+};
+const TABS = ["Memories", "Gallery", "Flowers", "Family"] as const;
+const BUCKET = "memorial-photos";
 
 export default function MemorialPage() {
-  const params = useParams()
-  const resolvedSlug = (params?.slug as string) || ''
-  const [memorial, setMemorial] = useState<Memorial | null>(null)
-  const [comments, setComments] = useState<Comment[]>([])
-  const [newComment, setNewComment] = useState('')
-  const [followed, setFollowed] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [posting, setPosting] = useState(false)
-  const [showShare, setShowShare] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const params = useParams();
+  const slug = Array.isArray(params?.slug)
+    ? params.slug[0]
+    : (params?.slug as string);
+  const [m, setM] = useState<Mem | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Memories");
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [text, setText] = useState("");
+  const [following, setFollowing] = useState(false);
+  const [share, setShare] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [upErr, setUpErr] = useState("");
+  const [extra, setExtra] = useState<{ name: string; rel: string }[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [fn, setFn] = useState("");
+  const [fr, setFr] = useState("");
+
+  const loadPhotos = useCallback(async (s: string) => {
+    const sb = createClient();
+    const { data } = await sb.storage.from(BUCKET).list(s, { limit: 60 });
+    setPhotos(
+      (data || [])
+        .filter((f) => f.name && !f.name.startsWith("."))
+        .map(
+          (f) =>
+            sb.storage.from(BUCKET).getPublicUrl(`${s}/${f.name}`).data
+              .publicUrl,
+        ),
+    );
+  }, []);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const sb = createClient()
-        const { data: m, error: e } = await sb.from('memorials').select('*').eq('slug', resolvedSlug).single()
-        console.log('MEMORIAL DEBUG:', params.slug, m, e)
-        if (m) {
-          setMemorial(m)
-          const { data: c } = await sb.from('comments').select('*').eq('memorial_id', m.id).order('created_at', { ascending: false })
-          if (c) setComments(c)
+    if (!slug) return;
+    const sb = createClient();
+    sb.from("memorials")
+      .select("*")
+      .eq("slug", slug)
+      .single()
+      .then(async ({ data }) => {
+        if (!data) {
+          setState("missing");
+          return;
         }
-      } catch(e) {
-        console.error(e)
-      }
-      setLoading(false)
-    }
-    load()
-  }, [params.slug])
+        setM(data as Mem);
+        setState("ok");
+        const { data: c } = await sb
+          .from("comments")
+          .select("id,body,created_at")
+          .eq("memorial_id", data.id)
+          .eq("is_approved", true)
+          .order("created_at", { ascending: false });
+        setComments((c as Comment[]) || []);
+        loadPhotos(slug);
+      });
+    try {
+      setFollowing(localStorage.getItem("follow:" + slug) === "1");
+      setExtra(JSON.parse(localStorage.getItem("family:" + slug) || "[]"));
+    } catch {}
+    setPaid(
+      new URLSearchParams(window.location.search).get("payment") === "success",
+    );
+  }, [slug, loadPhotos]);
 
-  async function submit() {
-    if (!newComment.trim() || !memorial || posting) return
-    setPosting(true)
-    const sb = createClient()
-    const { error } = await sb.from('comments').insert({ memorial_id: memorial.id, body: newComment.trim(), is_approved: true })
-    if (!error) {
-      setNewComment('')
-      const { data: c2 } = await sb.from('comments').select('*').eq('memorial_id', memorial.id).order('created_at', { ascending: false })
-      if (c2) setComments(c2)
-    }
-    setPosting(false)
+  async function addMemory(e: React.FormEvent) {
+    e.preventDefault();
+    if (!m || !text.trim()) return;
+    const { data } = await createClient()
+      .from("comments")
+      .insert({ memorial_id: m.id, body: text.trim(), is_approved: true })
+      .select("id,body,created_at")
+      .single();
+    if (data) setComments((c) => [data as Comment, ...c]);
+    setText("");
+  }
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f || !m) return;
+    setUpErr("");
+    if (
+      !["image/jpeg", "image/webp", "image/png"].includes(f.type) ||
+      f.size > 5242880
+    )
+      return setUpErr("Choose a JPEG, PNG or WebP up to 5 MB.");
+    const path = `${m.slug}/${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const { error } = await createClient().storage.from(BUCKET).upload(path, f);
+    if (error) setUpErr(error.message);
+    else loadPhotos(m.slug);
+  }
+  function toggleFollow() {
+    const v = !following;
+    setFollowing(v);
+    try {
+      localStorage.setItem("follow:" + slug, v ? "1" : "0");
+    } catch {}
+  }
+  function addFamily(e: React.FormEvent) {
+    e.preventDefault();
+    if (!fn.trim()) return;
+    const next = [...extra, { name: fn.trim(), rel: fr.trim() || "Family" }];
+    setExtra(next);
+    setFn("");
+    setFr("");
+    setAdding(false);
+    try {
+      localStorage.setItem("family:" + slug, JSON.stringify(next));
+    } catch {}
   }
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://lv-forever.com'
-  const shareText = memorial ? `In memory of ${memorial.name} — LV Forever` : 'LV Forever'
+  if (state === "loading")
+    return (
+      <AppShell>
+        <p className="sub">Loading…</p>
+      </AppShell>
+    );
+  if (state === "missing" || !m)
+    return (
+      <AppShell>
+        <h1 className="title">Memorial not found</h1>
+        <p className="sub" style={{ marginTop: 8 }}>
+          Try searching by name.
+        </p>
+        <Link href="/explorar" className="btn" style={{ marginTop: 20 }}>
+          Search
+        </Link>
+      </AppShell>
+    );
 
-  function copyLink() {
-    navigator.clipboard.writeText(shareUrl)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
-  const CONN = [
-    { i:'JS', g:'linear-gradient(135deg,#2d4a6a,#4a6a8a)', n:'José Sousa', r:'husband', slug:'jose-sousa' },
-    { i:'PS', g:'linear-gradient(135deg,#2d5a2d,#4a8a4a)', n:'Pedro Sousa', r:'son', slug:'pedro-sousa' },
-    { i:'AS', g:'linear-gradient(135deg,#6a2d2d,#8a4a4a)', n:'Ana Sousa', r:'daughter', slug:'ana-sousa' },
-  ]
-
-  if (loading) return <AppShell><div style={{padding:60,textAlign:'center',color:'var(--text3)',fontFamily:'Playfair Display,serif',fontSize:18}}>Loading...</div></AppShell>
-  if (!memorial) return <AppShell><div style={{padding:60,textAlign:'center',color:'var(--text3)'}}>Memorial not found.</div></AppShell>
-
-  const ini = memorial.name.split(' ').map((w:string)=>w[0]).slice(0,2).join('')
+  const years = [m.birth_date, m.death_date].map((d) =>
+    d ? new Date(d).getFullYear() : null,
+  );
+  const fam = FAMILY[m.slug] || [];
 
   return (
     <AppShell>
-      <div style={{maxWidth:760,margin:'0 auto'}}>
-        <div style={{position:'relative'}}>
-          <CemeteryScene height={340} />
-          <div style={{position:'absolute',bottom:0,left:0,right:0,padding:'28px 28px 0',background:'linear-gradient(to top,rgba(30,60,30,0.97) 30%,rgba(30,60,30,0.5) 70%,transparent)'}}>
-            <div style={{display:'flex',alignItems:'flex-end',gap:22}}>
-              <div style={{flexShrink:0,marginBottom:20,width:110,height:110,borderRadius:'50%',border:'4px solid rgba(255,255,255,0.6)',background:'linear-gradient(135deg,#8a6a4a,#c4a47a)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:2}}>
-                <div style={{fontSize:28,fontWeight:600,color:'rgba(255,255,255,0.9)',fontFamily:'Playfair Display,serif'}}>{ini}</div>
-              </div>
-              <div style={{paddingBottom:22,flex:1}}>
-                <div style={{fontSize:11,color:'rgba(255,255,255,0.5)',letterSpacing:'0.12em',textTransform:'uppercase',marginBottom:8}}>In memory of</div>
-                <h1 style={{fontFamily:'Playfair Display,serif',fontSize:32,fontWeight:500,color:'#fff',textShadow:'0 2px 16px rgba(0,0,0,0.4)',lineHeight:1.1,marginBottom:8}}>{memorial.name}</h1>
-                <div style={{fontSize:13,color:'rgba(255,255,255,0.6)',marginBottom:8}}>{fmt(memorial.birth_date)} · {fmt(memorial.death_date)}</div>
-                {memorial.quote&&<div style={{fontSize:15,color:'rgba(255,255,255,0.78)',fontStyle:'italic',fontFamily:'Playfair Display,serif'}}>"{memorial.quote}"</div>}
-              </div>
-            </div>
-          </div>
+      {paid && (
+        <div className="banner">
+          Thank you — your gesture of love has been received. 🤍
         </div>
-
-        <div style={{background:'var(--night)',padding:'12px 28px',display:'flex',gap:28}}>
-          {[{n:'47',l:'memories'},{n:'23',l:'flowers'},{n:String(comments.length),l:'comments'}].map(s=>(
-            <div key={s.l}><span style={{fontSize:18,fontWeight:600,color:'#f0e8d8'}}>{s.n}</span><span style={{fontSize:12,color:'rgba(240,232,216,0.4)',marginLeft:5}}>{s.l}</span></div>
-          ))}
+      )}
+      <div
+        className="card"
+        style={{ textAlign: "center", padding: "44px 24px" }}
+      >
+        <div
+          className="avatar"
+          style={{ width: 96, height: 96, fontSize: 36, margin: "0 auto 18px" }}
+        >
+          {m.name[0]}
         </div>
-
-        <div style={{background:'var(--card)',padding:'14px 24px',display:'flex',gap:8,borderBottom:'1px solid var(--sep)',flexWrap:'wrap'}}>
-          <Link href='/flores' style={{display:'flex',alignItems:'center',gap:7,padding:'10px 22px',borderRadius:99,background:'var(--gold)',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer',textDecoration:'none'}}><Flower2 size={15}/> Leave flowers</Link>
-          <button style={{display:'flex',alignItems:'center',gap:7,padding:'10px 18px',borderRadius:99,border:'1px solid var(--sep2)',background:'transparent',color:'var(--text2)',fontSize:13,cursor:'pointer'}}><Plus size={15}/> Memory</button>
-          <button onClick={()=>setFollowed(f=>!f)} style={{display:'flex',alignItems:'center',gap:7,padding:'10px 18px',borderRadius:99,border:`1px solid ${followed?'var(--gold-b)':'var(--sep2)'}`,background:followed?'var(--gold-t)':'transparent',color:followed?'var(--gold)':'var(--text2)',fontSize:13,cursor:'pointer',transition:'all .2s'}}><Heart size={15} fill={followed?'currentColor':'none'}/> {followed?'Following':'Follow'}</button>
-          <button onClick={()=>setShowShare(s=>!s)} style={{display:'flex',alignItems:'center',gap:7,padding:'10px 18px',borderRadius:99,border:'1px solid var(--sep2)',background:'transparent',color:'var(--text2)',fontSize:13,cursor:'pointer'}}><Share2 size={15}/> Share</button>
-          {showShare&&(<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:100,display:'flex',alignItems:'flex-end',justifyContent:'center'}} onClick={()=>setShowShare(false)}><div style={{background:'var(--card)',borderRadius:'20px 20px 0 0',padding:'24px',width:'100%',maxWidth:480}} onClick={e=>e.stopPropagation()}><div style={{fontSize:16,fontWeight:500,color:'var(--text)',marginBottom:20,textAlign:'center'}}>Share this memorial</div><div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:20}}><a href={`https://wa.me/?text=${encodeURIComponent(shareText+' '+shareUrl)}`} target="_blank" rel="noopener" style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,textDecoration:'none'}}><div style={{width:52,height:52,borderRadius:16,background:'#25D366',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>📱</div><span style={{fontSize:11,color:'var(--text2)'}}>WhatsApp</span></a><a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener" style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,textDecoration:'none'}}><div style={{width:52,height:52,borderRadius:16,background:'#1877F2',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>📘</div><span style={{fontSize:11,color:'var(--text2)'}}>Facebook</span></a><a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener" style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,textDecoration:'none'}}><div style={{width:52,height:52,borderRadius:16,background:'#000',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>🐦</div><span style={{fontSize:11,color:'var(--text2)'}}>X</span></a><a href={`mailto:?subject=${encodeURIComponent(shareText)}&body=${encodeURIComponent(shareUrl)}`} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,textDecoration:'none'}}><div style={{width:52,height:52,borderRadius:16,background:'var(--bg2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>✉️</div><span style={{fontSize:11,color:'var(--text2)'}}>Email</span></a><button onClick={()=>{navigator.clipboard.writeText(shareUrl);alert('Link copied! Open Instagram and paste it.')}} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,background:'transparent',border:'none',cursor:'pointer',padding:0}}><div style={{width:52,height:52,borderRadius:16,background:'linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>📸</div><span style={{fontSize:11,color:'var(--text2)'}}>Instagram</span></button></div><button onClick={copyLink} style={{width:'100%',padding:'12px',borderRadius:12,border:'1px solid var(--sep2)',background:'var(--bg)',color:'var(--text)',fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>{copied?'✅ Link copied!':'🔗 Copy link'}</button></div></div>)}
-        </div>
-
-        <div style={{background:'var(--card)',padding:'16px 24px',borderBottom:'1px solid var(--sep)'}}>
-          <div style={{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text3)',fontWeight:500,letterSpacing:'0.06em',textTransform:'uppercase',marginBottom:14}}><GitBranch size={12}/> Family</div>
-          <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-            {CONN.map(c=>(
-              <Link key={c.n} href={`/memorial/${c.slug}`} style={{display:'flex',alignItems:'center',gap:10,background:'var(--bg)',borderRadius:12,padding:'10px 18px 10px 10px',border:'1px solid var(--sep2)',cursor:'pointer',textDecoration:'none'}}>
-                <div style={{width:34,height:34,borderRadius:'50%',background:c.g,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:600,color:'#fff'}}>{c.i}</div>
-                <div><div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>{c.n}</div><div style={{fontSize:11,color:'var(--text3)'}}>{c.r}</div></div>
-              </Link>
-            ))}
-            <button style={{display:'flex',alignItems:'center',gap:6,borderRadius:12,padding:'10px 18px',border:'1px dashed var(--sep2)',cursor:'pointer',background:'transparent',color:'var(--text3)',fontSize:13}}><Plus size={13}/> Add</button>
-          </div>
-        </div>
-
-        <div style={{display:'flex',background:'var(--card)',borderBottom:'1px solid var(--sep)',padding:'0 24px'}}>
-          {['Memories','Gallery','Flowers (23)'].map((t,i)=>(
-            <button key={t} style={{fontSize:13,padding:'13px 18px',color:i===0?'var(--text)':'var(--text3)',fontWeight:i===0?500:400,background:'transparent',cursor:'pointer',border:'none',borderBottom:i===0?'2px solid var(--gold)':'2px solid transparent'}}>{t}</button>
-          ))}
-        </div>
-
-        <div style={{padding:'20px 24px',background:'var(--bg)'}}>
-          {comments.length===0&&(
-            <div style={{textAlign:'center',padding:'40px 0',color:'var(--text3)',fontStyle:'italic',fontFamily:'Playfair Display,serif',fontSize:15}}>Be the first to share a memory.</div>
-          )}
-          {comments.map(c=>(
-            <article key={c.id} style={{background:'var(--card)',border:'1px solid var(--sep)',borderRadius:16,marginBottom:16,overflow:'hidden'}}>
-              <div style={{padding:'16px 20px'}}>
-                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:12}}>
-                  <div style={{width:34,height:34,borderRadius:'50%',background:'linear-gradient(135deg,#6a4a2a,#a87a4a)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>💭</div>
-                  <span style={{fontSize:14,fontWeight:500,color:'var(--text)'}}>Visitor</span>
-                  <span style={{fontSize:12,color:'var(--text3)'}}> · {new Date(c.created_at).toLocaleDateString('en-GB')}</span>
-                </div>
-                <p style={{fontSize:15,color:'var(--text2)',lineHeight:1.75,fontStyle:'italic',fontFamily:'Playfair Display,serif'}}>"{c.body}"</p>
-              </div>
-              <div style={{padding:'10px 20px',borderTop:'1px solid var(--sep)',display:'flex',gap:6}}>
-                <button style={{fontSize:13,color:'var(--text3)',display:'flex',alignItems:'center',gap:5,padding:'5px 14px',borderRadius:99,background:'var(--bg)',border:'1px solid var(--sep)',cursor:'pointer'}}>🕯 0</button>
-                <button style={{fontSize:13,color:'var(--text3)',display:'flex',alignItems:'center',gap:5,padding:'5px 14px',borderRadius:99,background:'var(--bg)',border:'1px solid var(--sep)',cursor:'pointer'}}>🌹 0</button>
-              </div>
-            </article>
-          ))}
-          <div style={{background:'var(--card)',border:'1px solid var(--sep)',borderRadius:16,padding:20}}>
-            <div style={{fontSize:14,fontWeight:500,color:'var(--text)',marginBottom:12}}>Share a memory</div>
-            <textarea value={newComment} onChange={e=>setNewComment(e.target.value)} placeholder={`Write a memory about ${memorial.name}...`} style={{width:'100%',minHeight:100,resize:'vertical',background:'var(--bg)',border:'1px solid var(--sep2)',borderRadius:10,padding:'12px 14px',fontSize:14,color:'var(--text)',fontFamily:'Playfair Display,serif',fontStyle:'italic',marginBottom:12,lineHeight:1.7}}/>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <button style={{fontSize:12,color:'var(--text3)',background:'transparent',border:'1px solid var(--sep2)',borderRadius:99,padding:'7px 16px',cursor:'pointer'}}>📷 Add photo</button>
-              <button onClick={submit} disabled={posting} style={{padding:'9px 26px',borderRadius:99,background:posting?'var(--bg3)':'var(--night)',color:posting?'var(--text3)':'#f0e8d8',border:'none',fontSize:13,fontWeight:500,cursor:posting?'not-allowed':'pointer'}}>{posting?'Publishing...':'Publish'}</button>
-            </div>
-          </div>
+        <h1 className="serif" style={{ fontSize: 36 }}>
+          {m.name}
+        </h1>
+        {(years[0] || years[1]) && (
+          <p className="sub">
+            {years[0] ?? "…"} – {years[1] ?? "…"}
+          </p>
+        )}
+        {m.bio && (
+          <p
+            style={{
+              maxWidth: 520,
+              margin: "16px auto 0",
+              color: "var(--muted)",
+            }}
+            className="serif"
+          >
+            {m.bio}
+          </p>
+        )}
+        <div
+          className="row"
+          style={{ justifyContent: "center", marginTop: 26, flexWrap: "wrap" }}
+        >
+          <Link href={`/flores?memorial=${m.slug}`} className="btn gold">
+            <Flower2 size={17} /> Leave flowers
+          </Link>
+          <button
+            className={`btn ${following ? "" : "ghost"}`}
+            onClick={toggleFollow}
+          >
+            <Heart size={17} fill={following ? "#fff" : "none"} />{" "}
+            {following ? "Following" : "Follow"}
+          </button>
+          <button className="btn ghost" onClick={() => setShare(true)}>
+            <Share2 size={17} /> Share
+          </button>
         </div>
       </div>
+
+      <div style={{ textAlign: "center", margin: "26px 0" }}>
+        <div className="seg">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              className={tab === t ? "on" : ""}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === "Memories" && (
+        <div className="stack">
+          <form onSubmit={addMemory} className="card stack">
+            <textarea
+              className="input"
+              placeholder="Share a memory…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button className="btn" style={{ alignSelf: "flex-end" }}>
+              <Plus size={16} /> Add memory
+            </button>
+          </form>
+          {comments.map((c) => (
+            <div key={c.id} className="card fade">
+              <p>{c.body}</p>
+              <p className="sub" style={{ fontSize: 12 }}>
+                {new Date(c.created_at).toLocaleDateString()}
+              </p>
+            </div>
+          ))}
+          {comments.length === 0 && (
+            <p className="sub" style={{ textAlign: "center" }}>
+              Be the first to share a memory.
+            </p>
+          )}
+        </div>
+      )}
+
+      {tab === "Gallery" && (
+        <div>
+          <label className="btn ghost" style={{ cursor: "pointer" }}>
+            <ImagePlus size={17} /> Add photo
+            <input type="file" accept="image/*" hidden onChange={upload} />
+          </label>
+          {upErr && <p className="err">Upload unavailable: {upErr}</p>}
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+            }}
+          >
+            {photos.map((u) => (
+              <img
+                key={u}
+                src={u}
+                alt=""
+                style={{
+                  width: "100%",
+                  aspectRatio: "1",
+                  objectFit: "cover",
+                  borderRadius: 18,
+                }}
+              />
+            ))}
+          </div>
+          {photos.length === 0 && (
+            <p className="sub" style={{ marginTop: 20 }}>
+              No photos yet.
+            </p>
+          )}
+        </div>
+      )}
+
+      {tab === "Flowers" && (
+        <div className="card" style={{ textAlign: "center" }}>
+          <Flower2 size={34} color="var(--gold)" strokeWidth={1.5} />
+          <h3 style={{ margin: "12px 0 6px" }}>
+            Leave flowers for {m.name.split(" ")[0]}
+          </h3>
+          <p className="sub" style={{ marginBottom: 18 }}>
+            Roses, bouquets, candles and more — from €0.99.
+          </p>
+          <Link href={`/flores?memorial=${m.slug}`} className="btn gold">
+            Choose flowers
+          </Link>
+        </div>
+      )}
+
+      {tab === "Family" && (
+        <div className="stack">
+          {fam.map((f) => (
+            <Link
+              key={f.slug}
+              href={`/memorial/${f.slug}`}
+              className="card mcard row"
+            >
+              <div className="avatar">{f.name[0]}</div>
+              <div>
+                <strong>{f.name}</strong>
+                <p className="sub" style={{ fontSize: 14 }}>
+                  {f.rel}
+                </p>
+              </div>
+            </Link>
+          ))}
+          {extra.map((f, i) => (
+            <div key={i} className="card row">
+              <div className="avatar">{f.name[0]}</div>
+              <div>
+                <strong>{f.name}</strong>
+                <p className="sub" style={{ fontSize: 14 }}>
+                  {f.rel}
+                </p>
+              </div>
+            </div>
+          ))}
+          {adding ? (
+            <form onSubmit={addFamily} className="card stack">
+              <input
+                className="input"
+                placeholder="Name"
+                value={fn}
+                onChange={(e) => setFn(e.target.value)}
+                required
+              />
+              <input
+                className="input"
+                placeholder="Relationship (e.g. Sister)"
+                value={fr}
+                onChange={(e) => setFr(e.target.value)}
+              />
+              <button className="btn">Add</button>
+            </form>
+          ) : (
+            <button className="btn ghost" onClick={() => setAdding(true)}>
+              <Plus size={16} /> Add family member
+            </button>
+          )}
+        </div>
+      )}
+
+      {share && <ShareSheet name={m.name} onClose={() => setShare(false)} />}
     </AppShell>
-  )
+  );
 }
