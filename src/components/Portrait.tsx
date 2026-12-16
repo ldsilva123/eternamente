@@ -9,7 +9,7 @@ type Person = {
   photo_url?: string | null;
   created_by?: string | null;
 };
-type Account = { id: string; photo?: string };
+type Account = { id: string; photo?: string; allowed?:string[] };
 const Session = createContext<Account>({ id: "" });
 export function PortraitSession({ children }: { children: React.ReactNode }) {
   const [account, set] = useState<Account>({ id: "" });
@@ -20,7 +20,16 @@ export function PortraitSession({ children }: { children: React.ReactNode }) {
     );
     return () => data.subscription.unsubscribe();
   }, []);
-  return <Session.Provider value={account}>{children}</Session.Provider>;
+  const [rights,setRights]=useState<{uid:string;ids:string[]}>()
+  useEffect(()=>{
+    if(!account.id)return
+    let active=true
+    createClient().from("lv_portrait_editors").select("memorial_id").eq("editor",account.id).then(({data})=>{
+      if(active)setRights({uid:account.id,ids:(data||[]).map(r=>r.memorial_id)})
+    })
+    return ()=>{active=false}
+  },[account.id])
+  return <Session.Provider value={{...account,allowed:rights?.uid===account.id?rights?.ids:[]}}>{children}</Session.Provider>;
 }
 export default function Portrait({
   person,
@@ -33,7 +42,8 @@ export default function Portrait({
 }) {
   const account = useContext(Session);
   const id = profile ? account.id : person.id;
-  const isOwner = !!account.id && (profile || account.id === person.created_by);
+  const delegated = !profile && !person.created_by && account.allowed?.includes(id)
+  const isOwner = !!account.id && (profile || delegated || account.id === person.created_by);
   const path = (profile ? "user/" : "memorial/") + id + ".jpg";
   const original = profile ? account.photo : person.photo_url;
   const [saved, save] = useState<{ path: string; url: string }>();
@@ -146,6 +156,9 @@ export default function Portrait({
             data: { lv_portrait: marker },
           });
           if (error) throw error;
+        } else if (delegated) {
+          const { error } = await db.rpc("lv_set_portrait",{target:id})
+          if(error) throw error
         } else {
           const { error } = await db
             .from("memorials")
