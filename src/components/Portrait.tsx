@@ -248,7 +248,7 @@ export default function Portrait({
           .eq("memorial_id", id)
           .maybeSingle();
         if (error) {
-          notify("Não foi possível verificar o acesso. Tenta novamente.");
+          notify("Could not verify access. Please try again.");
           return;
         }
         if (data) {
@@ -261,9 +261,9 @@ export default function Portrait({
         toggle(true);
         return;
       }
-      notify("Esta conta não tem autorização para editar este retrato.");
+      notify("This account does not have permission to change this portrait.");
     } catch {
-      notify("Não foi possível verificar a sessão. Tenta novamente.");
+      notify("Could not verify your session. Please try again.");
     } finally {
       check(false);
     }
@@ -290,14 +290,14 @@ export default function Portrait({
           onClick={edit}
           disabled={checking}
         >
-          {checking ? "A verificar…" : "Editar fotografia"}
+          {checking ? "Checking…" : "Edit photo"}
         </button>
       )}
       {notice &&
         createPortal(
           <dialog
             className="photoModal"
-            aria-label="Editar fotografia"
+            aria-label="Edit photo"
             ref={(el) => {
               if (el && !el.open) el.showModal();
             }}
@@ -306,18 +306,18 @@ export default function Portrait({
             <h2>{person.name}</h2>
             <p>
               {notice === "signin"
-                ? "Inicia sessão no LV Forever com a conta que tem acesso a este retrato."
+                ? "Sign in to LV Forever with the account that manages this portrait."
                 : notice}
             </p>
             <div className="row">
               <button className="btn ghost" onClick={() => notify("")}>
-                Fechar
+                Close
               </button>
               <a
                 className="btn"
                 href={"/auth?next=" + encodeURIComponent(location.pathname)}
               >
-                {notice === "signin" ? "Iniciar sessão" : "Mudar de conta"}
+                {notice === "signin" ? "Sign in" : "Switch accounts"}
               </a>
             </div>
           </dialog>,

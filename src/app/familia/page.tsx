@@ -26,7 +26,7 @@ export default function Reviews() {
         data: { user },
       } = await db.auth.getUser();
       if (!user) {
-        location.replace("/auth?next=/familia");
+        location.replace("/auth?next=/family");
         return;
       }
       const { data, error } = await db.rpc("lv_inbox");

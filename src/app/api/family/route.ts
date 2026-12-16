@@ -59,10 +59,10 @@ export async function POST(req: Request) {
             "Idempotency-Key": pid + "-" + v.reviewer,
           },
           body: JSON.stringify({
-            from: "LV Forever <familia@lv-forever.com>",
+            from: "LV Forever <family@lv-forever.com>",
             to: [user.email],
-            subject: "LV Forever · Pedido de ligação familiar",
-            text: "Foi proposta uma ligação familiar num memorial que geres. Para consultar os dois perfis e aceitar ou recusar o pedido, entra com a tua conta em https://lv-forever.com/familia . Abrir o endereço não aprova a ligação.",
+            subject: "LV Forever · Family link request",
+            text: "Someone has suggested a family link for a memorial you manage. Sign in to review both memorials and approve or decline the request.\n\nhttps://lv-forever.com/family\n\nOpening this link does not approve the request.\n\nLV Forever",
           }),
         });
         if (result.ok)

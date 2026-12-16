@@ -195,7 +195,7 @@ export default function Family({
         </p>
       ))}
       {me && (
-        <Link className="btn ghost" href="/familia">
+        <Link className="btn ghost" href="/family">
           Review family requests
         </Link>
       )}
