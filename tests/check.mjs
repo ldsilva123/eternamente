@@ -18,6 +18,7 @@ await db.exec(`set app.uid='${a}';insert into memorials values (1,'Maria','m','$
 set role authenticated;insert into storage.objects values('memorial-photos','m/a.jpg');set app.uid='${b}';`)
 await assert.rejects(db.exec("insert into storage.objects values('memorial-photos','m/b.jpg')"),/row-level security/)
 assert.equal((await db.query('select * from notifications')).rows.length,0)
+assert.equal((await db.query('select * from memorials')).rows.length,0)
 await db.exec('reset role')
 Object.assign(process.env,{STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',SUPABASE_SERVICE_ROLE_KEY:'fake',NEXT_PUBLIC_SUPABASE_URL:'https://example.supabase.co'})
 const payload=JSON.stringify({type:'checkout.session.completed',created:123,data:{object:{id:'s1',mode:'payment',payment_status:'paid',metadata:{memorialSlug:'m',productId:'rosa',message:'Love'}}}})
