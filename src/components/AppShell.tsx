@@ -28,11 +28,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <Link href="/feed" className="brand">
-          <span className="dot">
-            <Leaf size={17} />
-          </span>{" "}
-          LV Forever
+        <Link href="/" className="brand">
+          LV <i>Forever</i>
         </Link>
         {NAV.map(({ href, label, Icon }) => (
           <Link
@@ -46,17 +43,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="main fade">{children}</main>
       <nav className="tabbar">
-        {NAV.filter((n) => n.href !== "/notificacoes" && n.href !== "/agencias").map(
-          ({ href, label, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={active(href) ? "active" : ""}
-            >
-              <Icon size={22} strokeWidth={1.8} /> {label}
-            </Link>
-          ),
-        )}
+        {NAV.filter(
+          (n) => n.href !== "/notificacoes" && n.href !== "/agencias",
+        ).map(({ href, label, Icon }) => (
+          <Link key={href} href={href} className={active(href) ? "active" : ""}>
+            <Icon size={22} strokeWidth={1.8} /> {label}
+          </Link>
+        ))}
       </nav>
     </div>
   );

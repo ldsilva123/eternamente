@@ -46,7 +46,11 @@ export default function Auth() {
     }
     const next = new URLSearchParams(window.location.search).get("next");
     window.location.href =
-      next && /^\/[a-zA-Z0-9_/-]*$/.test(next) ? next : (mode === "register" ? "/memoriais/novo" : "/feed");
+      next && /^\/[a-zA-Z0-9_/-]*$/.test(next)
+        ? next
+        : mode === "register"
+          ? "/memoriais/novo"
+          : "/feed";
   }
 
   return (

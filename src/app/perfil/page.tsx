@@ -47,8 +47,12 @@ export default function Perfil() {
         </div>
       )}
       <div style={{ marginTop: 16 }}>
-        <Link href="/notificacoes" className="btn ghost">Updates</Link>
-        <Link href="/agencias" className="btn ghost">Agencies</Link>
+        <Link href="/notificacoes" className="btn ghost">
+          Updates
+        </Link>
+        <Link href="/agencias" className="btn ghost">
+          Agencies
+        </Link>
         <Link href="/subscription" className="btn gold">
           Premium
         </Link>

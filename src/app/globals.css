@@ -448,3 +448,417 @@ textarea.input {
     transform: none;
   }
 }
+
+/* Summer album */
+:root {
+  --bg: #fcf9f1;
+  --text: #123f43;
+  --accent: #105958;
+  --accent-soft: #deeee7;
+  --glass: #fffdf6f5;
+  --card: #fffef9;
+  --line: #123f4324;
+  --muted: #526563;
+  --gold: #ab4d31;
+  --radius: 7px;
+  --shadow: none;
+  --display: Georgia, "Times New Roman", serif;
+}
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+.album {
+  max-width: 1620px;
+  margin: auto;
+  padding: 0 6vw;
+}
+.mast,
+.mast > div,
+.actions,
+.album figcaption,
+.album footer,
+.chapters h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mast {
+  height: 94px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.mast > div {
+  gap: 34px;
+}
+.mast a:hover,
+.under:hover,
+.chapters a:hover h2 {
+  color: var(--gold);
+}
+.word,
+.brand {
+  font: normal 34px/1 var(--display);
+  letter-spacing: -0.06em;
+}
+.brand {
+  gap: 6px;
+  padding-top: 12px;
+  padding-bottom: 38px;
+}
+.outline {
+  border: 1px solid var(--text);
+  border-radius: 100px;
+  padding: 9px 23px;
+}
+.cover {
+  display: grid;
+  grid-template-columns: 45fr 55fr;
+  align-items: center;
+  gap: 3vw;
+  padding: clamp(54px, 5vw, 96px) 0;
+}
+.overline,
+.album figcaption span {
+  color: var(--gold);
+  font:
+    600 11px/1.5 Arial,
+    sans-serif;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+.intro > .overline:before {
+  content: "";
+  display: inline-block;
+  width: 42px;
+  height: 1px;
+  background: currentColor;
+  vertical-align: middle;
+  margin-right: 15px;
+}
+.intro h1 {
+  font: 400 clamp(70px, 8.35vw, 139px)/0.93 var(--display);
+  letter-spacing: -0.065em;
+  margin: 28px 0;
+}
+.intro em {
+  color: var(--gold);
+  letter-spacing: -0.069em;
+}
+.intro p,
+.chapters p {
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 25em;
+}
+.actions {
+  margin-top: 34px;
+  gap: 26px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.actions .btn {
+  padding: 16px 25px;
+  gap: 17px;
+}
+.under {
+  border-bottom: 1px solid;
+  padding: 4px 0;
+}
+.album figure {
+  transform: rotate(1.7deg);
+  background: #fffefa;
+  padding: 14px 14px 0;
+  box-shadow:
+    0 14px 36px #603c171c,
+    0 1px 5px #50360d18;
+}
+.album figure img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1.29;
+  object-fit: cover;
+}
+.album figcaption {
+  padding: 14px 6px 17px;
+  font: 18px var(--display);
+}
+.album figcaption span {
+  font-size: 9px;
+  color: var(--muted);
+}
+.chapters {
+  border-block: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 36px 0;
+}
+.chapters a {
+  padding: 0 3vw;
+  border-left: 1px solid var(--line);
+}
+.chapters a:first-child {
+  padding-left: 0;
+  border: none;
+}
+.chapters a:last-child {
+  padding-right: 0;
+}
+.chapters h2 {
+  font: 400 clamp(26px, 2.7vw, 46px) var(--display);
+  letter-spacing: -0.04em;
+  margin: 10px 0;
+}
+.chapters p {
+  font-size: 15px;
+}
+.album footer {
+  padding: 28px 0 42px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.card {
+  border: 1px solid var(--line);
+}
+.main {
+  padding-top: 56px;
+}
+.main h1.title,
+.family h2 {
+  font: normal clamp(40px, 5vw, 68px)/1.07 var(--display);
+  letter-spacing: -0.05em;
+}
+.main .serif,
+.family h3 {
+  font: 400 23px/1.2 var(--display);
+  letter-spacing: -0.025em;
+}
+.main h1.serif {
+  font-size: clamp(36px, 4.7vw, 69px) !important;
+}
+.avatar {
+  font: italic 24px var(--display);
+  overflow: hidden;
+  background: #dfeee7;
+  color: #185451;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.grid .mcard {
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border-top: 3px solid #78aaa0;
+}
+.grid .mcard:nth-child(3n + 2) {
+  border-top-color: #dc866a;
+}
+.grid .mcard:nth-child(3n + 2) .avatar {
+  background: #fce4d9;
+  color: #90442b;
+}
+.grid .mcard:nth-child(3n) {
+  border-top-color: #e6b959;
+}
+.grid .mcard:nth-child(3n) .avatar {
+  background: #faedc8;
+  color: #82561e;
+}
+.grid .avatar {
+  width: 82px;
+  height: 82px;
+  font-size: 37px;
+}
+.grid .mcard h3 {
+  font-size: 25px !important;
+}
+.tribute {
+  background: linear-gradient(120deg, #f9e7ce, #fff9e9 42%, #deefe9);
+  text-align: center;
+  padding: 44px 20px;
+}
+.tribute .avatar {
+  box-shadow:
+    0 0 0 5px ivory,
+    0 4px 20px #0001;
+}
+.seg {
+  background: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  max-width: 100%;
+}
+.seg button {
+  border-radius: 0;
+  padding: 12px clamp(6px, 2vw, 26px);
+}
+.seg button.on {
+  background: none;
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.family h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  margin: 10px 0 24px;
+}
+.kin {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+.kin .card {
+  border-left: 3px solid #df956d;
+  padding: 18px;
+}
+.kin .card:hover {
+  background: #fff5df;
+}
+.kin .avatar {
+  width: 56px;
+  height: 56px;
+}
+.plain {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  color: var(--muted);
+  cursor: pointer;
+  margin-top: 12px;
+}
+.family select {
+  color: var(--text);
+  font: inherit;
+  margin-top: 5px;
+}
+.family h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  .actions {
+    gap: 16px;
+  }
+  .actions .btn {
+    padding: 13px 15px;
+  }
+  .cover {
+    gap: 24px;
+  }
+  .intro h1 {
+    font-size: 7.9vw;
+  }
+  .album figure img {
+    aspect-ratio: 0.96;
+  }
+  .album figcaption span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .mast {
+    height: 74px;
+  }
+  .mast > div:first-of-type {
+    display: none;
+  }
+  .mast > div {
+    gap: 17px;
+  }
+  .word {
+    font-size: 29px;
+  }
+  .outline {
+    padding: 7px 17px;
+  }
+  .cover {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 36px 0 45px;
+    gap: 34px;
+  }
+  .intro h1 {
+    font-size: clamp(54px, 16vw, 86px);
+    margin: 16px 0 20px;
+  }
+  .intro p {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .actions {
+    margin-top: 23px;
+    font-size: 14px;
+  }
+  .actions .btn {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .album figure {
+    padding: 9px 9px 0;
+  }
+  .album figure img {
+    aspect-ratio: 1.42;
+  }
+  .album figcaption {
+    padding: 9px 2px 12px;
+    font-size: 16px;
+  }
+  .chapters {
+    display: block;
+    padding: 0;
+  }
+  .chapters a {
+    display: block;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 22px 0;
+  }
+  .chapters h2 {
+    font-size: 32px;
+    margin: 6px 0;
+  }
+  .main {
+    padding-top: 26px;
+  }
+  .card {
+    padding: 17px;
+  }
+  .seg button {
+    font-size: 13px;
+  }
+  .main .row {
+    flex-wrap: wrap;
+  }
+  .main .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .grid .mcard {
+    padding: 18px 8px;
+    overflow-wrap: anywhere;
+  }
+  .grid .mcard h3 {
+    font-size: 20px !important;
+  }
+  .grid .avatar {
+    width: 62px;
+    height: 62px;
+  }
+  .grid .sub {
+    font-size: 13px;
+  }
+  .tabbar a {
+    font-size: 10px;
+  }
+  .main .btn {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+}

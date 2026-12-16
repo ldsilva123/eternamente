@@ -2,7 +2,13 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/client";
-type Update = { id: string; body: string; created_at: string; is_read: boolean };
+type Update = {
+  link?: string;
+  id: string;
+  body: string;
+  created_at: string;
+  is_read: boolean;
+};
 export default function Updates() {
   const [rows, setRows] = useState<Update[]>([]);
   const [status, setStatus] = useState("Loading…");
@@ -19,7 +25,7 @@ export default function Updates() {
       }
       const { data, error } = await db
         .from("notifications")
-        .select("id,body,created_at,is_read")
+        .select("id,body,link,created_at,is_read")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -60,6 +66,11 @@ export default function Updates() {
       {rows.map((r) => (
         <article key={r.id} className="card" style={{ marginBottom: 12 }}>
           <strong>{r.body}</strong>
+          {r.link?.startsWith("/memorial/") && (
+            <a className="btn ghost" href={r.link}>
+              Review
+            </a>
+          )}
           <p className="sub">{new Date(r.created_at).toLocaleString()}</p>
           {!r.is_read && (
             <button className="btn ghost" onClick={() => read(r.id)}>

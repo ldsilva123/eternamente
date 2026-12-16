@@ -5,7 +5,14 @@ import { Search } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/client";
 
-type M = { id: string; name: string; slug: string };
+type M = {
+  id: string;
+  name: string;
+  photo_url?: string;
+  birth_date: string;
+  death_date: string;
+  slug: string;
+};
 
 export default function Explorar() {
   const [q, setQ] = useState("");
@@ -17,7 +24,7 @@ export default function Explorar() {
       setLoading(true);
       let query = createClient()
         .from("memorials")
-        .select("id,name,slug")
+        .select("id,name,slug,photo_url,birth_date,death_date")
         .limit(40);
       if (q.trim()) query = query.ilike("name", `%${q.trim()}%`);
       const { data } = await query;
@@ -52,10 +59,15 @@ export default function Explorar() {
       <div className="grid">
         {list.map((m) => (
           <Link key={m.id} href={`/memorial/${m.slug}`} className="card mcard">
-            <div className="avatar">{m.name[0]}</div>
+            <div className="avatar">
+              {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
+            </div>
             <h3 className="serif" style={{ marginTop: 14, fontSize: 20 }}>
               {m.name}
             </h3>
+            <span className="sub">
+              {m.birth_date.slice(0, 4)} – {m.death_date.slice(0, 4)}
+            </span>
             <p className="sub" style={{ fontSize: 14 }}>
               View memorial
             </p>

@@ -6,7 +6,14 @@ import AppShell from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/client";
 
 type C = { id: string; body: string; created_at: string; memorial_id: string };
-type M = { id: string; name: string; slug: string };
+type M = {
+  id: string;
+  name: string;
+  photo_url?: string;
+  birth_date: string;
+  death_date: string;
+  slug: string;
+};
 
 export default function Feed() {
   const [items, setItems] = useState<(C & { m?: M })[]>([]);
@@ -14,7 +21,7 @@ export default function Feed() {
   useEffect(() => {
     const sb = createClient();
     sb.from("memorials")
-      .select("id,name,slug")
+      .select("id,name,slug,photo_url,birth_date,death_date")
       .limit(60)
       .then(async ({ data: mem }) => {
         const list = (mem as M[]) || [];
@@ -35,8 +42,8 @@ export default function Feed() {
   }, []);
   return (
     <AppShell>
-      <h1 className="title">Home</h1>
-      <p className="sub">Recent memories from people you may know.</p>
+      <h1 className="title">The family journal</h1>
+      <p className="sub">Stories shared by friends and family.</p>
       <div className="row" style={{ margin: "22px 0", flexWrap: "wrap" }}>
         <Link href="/flores" className="btn gold">
           <Flower2 size={17} /> Leave flowers
@@ -67,7 +74,9 @@ export default function Feed() {
               href={`/memorial/${m.slug}`}
               className="card mcard row"
             >
-              <div className="avatar">{m.name[0]}</div>
+              <div className="avatar">
+                {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
+              </div>
               <strong>{m.name}</strong>
             </Link>
           ))}

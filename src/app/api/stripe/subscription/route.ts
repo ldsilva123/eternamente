@@ -3,11 +3,20 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
-  if(process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true" || (process.env.VERCEL_ENV === "production" && !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_"))) return NextResponse.json({error:"Payments are not available yet."},{status:503});
+  if (
+    process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true" ||
+    (process.env.VERCEL_ENV === "production" &&
+      !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_"))
+  )
+    return NextResponse.json(
+      { error: "Payments are not available yet." },
+      { status: 503 },
+    );
   try {
     const db = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
     );
     const {
       data: { user },

@@ -13,20 +13,16 @@ type Mem = {
   id: string;
   name: string;
   slug: string;
+  created_by?: string;
+  photo_url?: string;
   bio?: string | null;
   birth_date?: string | null;
   death_date?: string | null;
 };
 type Comment = { id: string; body: string; created_at: string };
 
-const FAMILY: Record<string, { name: string; slug: string; rel: string }[]> = {
-  "maria-helena-sousa": [
-    { name: "José Sousa", slug: "jose-sousa", rel: "Husband" },
-    { name: "Pedro Sousa", slug: "pedro-sousa", rel: "Son" },
-    { name: "Ana Sousa", slug: "ana-sousa", rel: "Daughter" },
-  ],
-};
-const TABS = ["Memories", "Gallery", "Flowers", "Family"] as const;
+import Family from "@/components/Family";
+const TABS = ["Memories", "Family", "Gallery", "Flowers"] as const;
 const BUCKET = "memorial-photos";
 
 export default function MemorialPage() {
@@ -44,22 +40,26 @@ export default function MemorialPage() {
   const [paid, setPaid] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [upErr, setUpErr] = useState("");
-  const [extra, setExtra] = useState<{ name: string; rel: string }[]>([]);
-  const [adding, setAdding] = useState(false);
-  const [fn, setFn] = useState("");
-  const [fr, setFr] = useState("");
-
   const loadPhotos = useCallback(async (s: string) => {
     const sb = createClient();
     const { data } = await sb.storage.from(BUCKET).list(s, { limit: 60 });
-    const paths=(data||[]).filter(f=>!f.name.startsWith(".")).map(f=>s+"/"+f.name);
-    if(!paths.length){setPhotos([]);return}
-    const signed=await sb.storage.from(BUCKET).createSignedUrls(paths,3600)
-    setPhotos((signed.data||[]).flatMap(f=>f.signedUrl?[f.signedUrl]:[]))
+    const paths = (data || [])
+      .filter((f) => !f.name.startsWith("."))
+      .map((f) => s + "/" + f.name);
+    if (!paths.length) {
+      setPhotos([]);
+      return;
+    }
+    const signed = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
+    setPhotos(
+      (signed.data || []).flatMap((f) => (f.signedUrl ? [f.signedUrl] : [])),
+    );
   }, []);
 
   useEffect(() => {
     if (!slug) return;
+    setTab("Memories");
+    setState("loading");
     const sb = createClient();
     sb.from("memorials")
       .select("*")
@@ -83,7 +83,7 @@ export default function MemorialPage() {
       });
     try {
       setFollowing(localStorage.getItem("follow:" + slug) === "1");
-      setExtra(JSON.parse(localStorage.getItem("family:" + slug) || "[]"));
+      if (new URLSearchParams(location.search).has("family")) setTab("Family");
     } catch {}
     setPaid(
       new URLSearchParams(window.location.search).get("payment") === "success",
@@ -122,19 +122,6 @@ export default function MemorialPage() {
       localStorage.setItem("follow:" + slug, v ? "1" : "0");
     } catch {}
   }
-  function addFamily(e: React.FormEvent) {
-    e.preventDefault();
-    if (!fn.trim()) return;
-    const next = [...extra, { name: fn.trim(), rel: fr.trim() || "Family" }];
-    setExtra(next);
-    setFn("");
-    setFr("");
-    setAdding(false);
-    try {
-      localStorage.setItem("family:" + slug, JSON.stringify(next));
-    } catch {}
-  }
-
   if (state === "loading")
     return (
       <AppShell>
@@ -157,24 +144,19 @@ export default function MemorialPage() {
   const years = [m.birth_date, m.death_date].map((d) =>
     d ? new Date(d).getFullYear() : null,
   );
-  const fam = FAMILY[m.slug] || [];
-
   return (
     <AppShell>
       {paid && (
         <div className="banner">
-          Thank you — your gesture of love has been received. 🤍
+          Thank you — your gesture of love has been received.
         </div>
       )}
-      <div
-        className="card"
-        style={{ textAlign: "center", padding: "44px 24px" }}
-      >
+      <div className="card tribute">
         <div
           className="avatar"
           style={{ width: 96, height: 96, fontSize: 36, margin: "0 auto 18px" }}
         >
-          {m.name[0]}
+          {m.photo_url ? <img src={m.photo_url} alt="" /> : m.name[0]}
         </div>
         <h1 className="serif" style={{ fontSize: 36 }}>
           {m.name}
@@ -309,59 +291,7 @@ export default function MemorialPage() {
         </div>
       )}
 
-      {tab === "Family" && (
-        <div className="stack">
-          {fam.map((f) => (
-            <Link
-              key={f.slug}
-              href={`/memorial/${f.slug}`}
-              className="card mcard row"
-            >
-              <div className="avatar">{f.name[0]}</div>
-              <div>
-                <strong>{f.name}</strong>
-                <p className="sub" style={{ fontSize: 14 }}>
-                  {f.rel}
-                </p>
-              </div>
-            </Link>
-          ))}
-          {extra.map((f, i) => (
-            <div key={i} className="card row">
-              <div className="avatar">{f.name[0]}</div>
-              <div>
-                <strong>{f.name}</strong>
-                <p className="sub" style={{ fontSize: 14 }}>
-                  {f.rel}
-                </p>
-              </div>
-            </div>
-          ))}
-          {adding ? (
-            <form onSubmit={addFamily} className="card stack">
-              <input
-                className="input"
-                placeholder="Name"
-                value={fn}
-                onChange={(e) => setFn(e.target.value)}
-                required
-              />
-              <input
-                className="input"
-                placeholder="Relationship (e.g. Sister)"
-                value={fr}
-                onChange={(e) => setFr(e.target.value)}
-              />
-              <button className="btn">Add</button>
-            </form>
-          ) : (
-            <button className="btn ghost" onClick={() => setAdding(true)}>
-              <Plus size={16} /> Add family member
-            </button>
-          )}
-        </div>
-      )}
-
+      {tab === "Family" && <Family key={m.id} m={m} />}
       {share && <ShareSheet name={m.name} onClose={() => setShare(false)} />}
     </AppShell>
   );

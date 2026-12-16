@@ -72,8 +72,16 @@ export default function Flores() {
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
         />
-        <button className="btn gold" onClick={pay} disabled={busy || process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"}>
-          {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true" ? "Payments coming soon" : busy ? "Redirecting…" : `Pay €${(cur.cents / 100).toFixed(2)}`}
+        <button
+          className="btn gold"
+          onClick={pay}
+          disabled={busy || process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"}
+        >
+          {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"
+            ? "Payments coming soon"
+            : busy
+              ? "Redirecting…"
+              : `Pay €${(cur.cents / 100).toFixed(2)}`}
         </button>
         {err && <p className="err">{err}</p>}
       </div>

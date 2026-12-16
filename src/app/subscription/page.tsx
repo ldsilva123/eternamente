@@ -59,7 +59,11 @@ export default function Subscription() {
           disabled={busy || process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"}
           style={{ width: "100%" }}
         >
-          {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true" ? "Payments coming soon" : busy ? "Redirecting…" : "Subscribe"}
+          {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"
+            ? "Payments coming soon"
+            : busy
+              ? "Redirecting…"
+              : "Subscribe"}
         </button>
         {err && <p className="err">{err}</p>}
       </div>
