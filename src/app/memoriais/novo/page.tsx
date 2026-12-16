@@ -35,6 +35,7 @@ export default function Novo() {
     setBusy(true);
     setError("");
     const sb = createClient();
+    if(!born || !died || born>died){setError("Check both dates.");setBusy(false);return}
     const slug = slugify(name) + "-" + Math.random().toString(36).slice(2, 6);
     let { error: err } = await sb
       .from("memorials")
@@ -78,14 +79,14 @@ export default function Novo() {
         <div className="row">
           <input
             className="input"
-            type="date"
+            type="date" required
             value={born}
             onChange={(e) => setBorn(e.target.value)}
             aria-label="Born"
           />
           <input
             className="input"
-            type="date"
+            type="date" required
             value={died}
             onChange={(e) => setDied(e.target.value)}
             aria-label="Passed away"

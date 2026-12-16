@@ -9,10 +9,10 @@ await db.exec(`create role authenticated;create role anon;create role service_ro
 create schema auth;create schema storage;
 create table auth.users(id uuid primary key);insert into auth.users values ('${a}'),('${b}');
 create function auth.uid() returns uuid language sql as $$ select current_setting('app.uid')::uuid $$;
-create table memorials(id int,name text,slug text);create table comments(memorial_id int,is_approved boolean);
+create table memorials(id int,name text,slug text,created_by uuid,created_at timestamptz,is_public boolean default false);alter table memorials enable row level security;create policy existing on memorials for select using(true);create table notifications(user_id uuid,type text,title text,body text,is_read boolean,created_at timestamptz);alter table notifications enable row level security;create policy own on notifications using(user_id=auth.uid());create table comments(memorial_id int,is_approved boolean);
 create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
 create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;
-grant usage on schema auth,storage to authenticated;grant insert on storage.objects to authenticated;grant select on memorials to authenticated;`)
+create policy existing on storage.objects for insert with check(true);grant usage on schema auth,storage to authenticated;grant insert on storage.objects to authenticated;grant select on memorials to authenticated;`)
 await db.exec(fs.readFileSync('setup.sql','utf8'))
 await db.exec(`set app.uid='${a}';insert into memorials values (1,'Maria','m','${a}');insert into comments values(1,true);
 set role authenticated;insert into storage.objects values('memorial-photos','m/a.jpg');set app.uid='${b}';`)

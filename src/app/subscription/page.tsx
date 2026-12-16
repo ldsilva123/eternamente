@@ -56,10 +56,10 @@ export default function Subscription() {
         <button
           className="btn"
           onClick={go}
-          disabled={busy}
+          disabled={busy || process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true"}
           style={{ width: "100%" }}
         >
-          {busy ? "Redirecting…" : "Subscribe"}
+          {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true" ? "Payments coming soon" : busy ? "Redirecting…" : "Subscribe"}
         </button>
         {err && <p className="err">{err}</p>}
       </div>

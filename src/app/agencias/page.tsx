@@ -32,7 +32,7 @@ export default function Agency() {
       const result = await db
         .from("memorials")
         .select("name,slug,created_at")
-        .eq("owner_id", user.id)
+        .eq("created_by", user.id)
         .order("created_at", { ascending: false });
       if (result.error) return setStatus("Cannot load memorials.");
       setAgency(data.name);

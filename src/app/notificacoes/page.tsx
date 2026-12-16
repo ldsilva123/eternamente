@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/client";
-type Update = { id: number; body: string; created_at: string; seen: boolean };
+type Update = { id: string; body: string; created_at: string; is_read: boolean };
 export default function Updates() {
   const [rows, setRows] = useState<Update[]>([]);
   const [status, setStatus] = useState("Loading…");
@@ -19,8 +19,8 @@ export default function Updates() {
       }
       const { data, error } = await db
         .from("notifications")
-        .select("id,body,created_at,seen")
-        .eq("recipient", user.id)
+        .select("id,body,created_at,is_read")
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(100);
       if (active) {
@@ -42,14 +42,14 @@ export default function Updates() {
       clearInterval(timer);
     };
   }, []);
-  async function read(id: number) {
+  async function read(id: string) {
     const { error } = await createClient()
       .from("notifications")
-      .update({ seen: true })
+      .update({ is_read: true })
       .eq("id", id);
     if (!error)
       setRows((old) =>
-        old.map((r) => (r.id === id ? { ...r, seen: true } : r)),
+        old.map((r) => (r.id === id ? { ...r, is_read: true } : r)),
       );
     else setStatus("Could not mark as read.");
   }
@@ -61,7 +61,7 @@ export default function Updates() {
         <article key={r.id} className="card" style={{ marginBottom: 12 }}>
           <strong>{r.body}</strong>
           <p className="sub">{new Date(r.created_at).toLocaleString()}</p>
-          {!r.seen && (
+          {!r.is_read && (
             <button className="btn ghost" onClick={() => read(r.id)}>
               Mark as read
             </button>

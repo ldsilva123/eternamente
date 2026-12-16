@@ -52,15 +52,10 @@ export default function MemorialPage() {
   const loadPhotos = useCallback(async (s: string) => {
     const sb = createClient();
     const { data } = await sb.storage.from(BUCKET).list(s, { limit: 60 });
-    setPhotos(
-      (data || [])
-        .filter((f) => f.name && !f.name.startsWith("."))
-        .map(
-          (f) =>
-            sb.storage.from(BUCKET).getPublicUrl(`${s}/${f.name}`).data
-              .publicUrl,
-        ),
-    );
+    const paths=(data||[]).filter(f=>!f.name.startsWith(".")).map(f=>s+"/"+f.name);
+    if(!paths.length){setPhotos([]);return}
+    const signed=await sb.storage.from(BUCKET).createSignedUrls(paths,3600)
+    setPhotos((signed.data||[]).flatMap(f=>f.signedUrl?[f.signedUrl]:[]))
   }, []);
 
   useEffect(() => {
