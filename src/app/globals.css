@@ -966,3 +966,10 @@ body {
 .photoModal > .btn {
   margin: 12px auto 6px;
 }
+.portrait .camera{width:32px;height:32px;color:white;background:#105958;box-shadow:0 1px 5px #123f4330}
+.portrait .photoButton{margin-inline:auto;cursor:pointer;z-index:2}
+.portrait .editPhoto{position:relative;z-index:2;display:block;font:600 13px/1.35 Arial,sans-serif;cursor:pointer;color:#115452;border:1px solid #b6d2c8;border-radius:22px;background:#edf6f1;margin:12px auto 0;padding:8px 13px}
+.portrait .editPhoto:hover{background:#d0ede2}
+.linked:has(.editPhoto){position:relative;padding-bottom:72px}
+.linked .portrait .editPhoto{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:98%}
+@media(max-width:420px){.linked .portrait .editPhoto{font-size:12px;padding:8px}}

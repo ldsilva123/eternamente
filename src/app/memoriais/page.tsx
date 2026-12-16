@@ -43,7 +43,7 @@ export default function Memoriais() {
       <div className="grid">
         {list.map((m) => (
           <article key={m.id} className="card mcard linked">
-            <Portrait person={m} />
+            <Portrait person={m} caption />
             <Link href={`/memorial/${m.slug}`}>
               <h3 className="serif" style={{ marginTop: 14, fontSize: 20 }}>
                 {m.name}
