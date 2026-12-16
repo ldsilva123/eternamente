@@ -62,11 +62,14 @@ export default function Updates() {
   return (
     <AppShell>
       <h1 className="title">Updates</h1>
+      <a className="btn ghost" href="/familia">
+        Review family requests
+      </a>
       <p className="sub">{status}</p>
       {rows.map((r) => (
         <article key={r.id} className="card" style={{ marginBottom: 12 }}>
           <strong>{r.body}</strong>
-          {r.link?.startsWith("/memorial/") && (
+          {(r.link?.startsWith("/memorial/") || r.link === "/familia") && (
             <a className="btn ghost" href={r.link}>
               Review
             </a>

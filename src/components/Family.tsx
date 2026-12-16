@@ -17,12 +17,6 @@ type Pair = {
   relation: string;
   created_by: string | null;
 };
-type Request = {
-  source_id: string;
-  target_id: string;
-  source_role: string;
-  target_role: string;
-};
 const parents = ["mother", "father", "parent"],
   kids = ["son", "daughter", "child"],
   partners = ["husband", "wife", "partner"],
@@ -55,7 +49,7 @@ export default function Family({
 }) {
   const [people, setPeople] = useState<Person[]>([]),
     [pairs, setPairs] = useState<Pair[]>([]),
-    [pending, setPending] = useState<Request[]>([]);
+    [sent, mark] = useState<string[]>([]);
   const [me, setMe] = useState(""),
     [msg, note] = useState(""),
     [busy, wait] = useState(false),
@@ -72,29 +66,24 @@ export default function Family({
       const {
         data: { user },
       } = await db.auth.getUser();
-      const [p, c, r] = await Promise.all([
+      const [p, c] = await Promise.all([
         db
           .from("memorials")
           .select("id,name,slug,created_by,photo_url,birth_date")
+          .eq("is_public", true)
           .neq("id", m.id)
           .order("name"),
         db
           .from("memorial_connections")
           .select("from_memorial_id,relation,created_by")
           .eq("to_memorial_id", m.id),
-        user
-          ? db
-              .from("family_requests")
-              .select("*")
-              .or("source_id.eq." + m.id + ",target_id.eq." + m.id)
-          : { data: [], error: null },
       ]);
       if (!alive) return;
-      if (c.error || p.error || r.error) throw Error();
+      if (c.error || p.error) throw Error();
       setMe(user?.id || "");
       setPeople(p.data || []);
       setPairs(c.data || []);
-      setPending(r.data || []);
+
       try {
         setLocal(JSON.parse(localStorage.getItem("family:" + m.slug) || "[]"));
       } catch {}
@@ -110,6 +99,23 @@ export default function Family({
     if (busy) return;
     wait(true);
     try {
+      if (action === "link") {
+        const response = await fetch("/api/family", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ a: m.id, b, ar: own, br: role }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          note(result.error || "Unable to submit.");
+          return;
+        }
+        mark((prev) => [...prev, b]);
+        pick("");
+        search("");
+        note("Request submitted. The family link will appear after approval.");
+        return;
+      }
       const { error, data } = await createClient().rpc("lv_family", {
         a: m.id,
         b,
@@ -130,9 +136,8 @@ export default function Family({
   }
   const options = people.filter(
     (p) =>
-      p.created_by &&
+      !sent.includes(p.id) &&
       !pairs.some((c) => c.from_memorial_id === p.id) &&
-      !pending.some((r) => [r.target_id, r.source_id].includes(p.id)) &&
       p.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
@@ -189,108 +194,77 @@ export default function Family({
           {f.name} · {f.rel} · Saved on this device only
         </p>
       ))}
-      {owner &&
-        pending.map((r) => {
-          const incoming = r.target_id === m.id,
-            b = incoming ? r.source_id : r.target_id;
-          return (
-            <div className="card stack" key={b}>
-              <p>
-                {incoming ? "Request from" : "Waiting for"} {find(b)?.name} ·{" "}
-                {incoming ? r.source_role : r.target_role}
-              </p>
-              <p>
-                {m.name} · {incoming ? r.target_role : r.source_role}
-              </p>
-              <div className="row">
-                {incoming && (
-                  <button
-                    className="btn"
-                    disabled={busy}
-                    onClick={() => act("accept", b)}
-                  >
-                    Accept
-                  </button>
-                )}
-                <button
-                  className="btn ghost"
-                  disabled={busy}
-                  onClick={() => act(incoming ? "decline" : "cancel", b)}
-                >
-                  {incoming ? "Decline" : "Cancel"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      {owner ? (
-        <form
-          className="card stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            act("link", id);
+      {me && (
+        <Link className="btn ghost" href="/familia">
+          Review family requests
+        </Link>
+      )}
+      <form
+        className="card stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          act("link", id);
+        }}
+      >
+        <h3>Suggest a family link</h3>
+        <p className="sub">
+          Anyone can suggest a link. It stays private until the memorial owners
+          approve it.
+        </p>
+        <input
+          className="input"
+          placeholder="Search by name"
+          value={q}
+          onChange={(e) => {
+            search(e.target.value);
+            pick("");
           }}
+        />
+        <select
+          required
+          className="input"
+          aria-label="Memorial"
+          value={id}
+          onChange={(e) => pick(e.target.value)}
         >
-          <h3>Connect a memorial</h3>
-          <input
-            className="input"
-            placeholder="Search by name"
-            value={q}
-            onChange={(e) => {
-              search(e.target.value);
-              pick("");
-            }}
-          />
+          <option value="">Select a memorial</option>
+          {options.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} · {p.birth_date.slice(0, 4)}
+            </option>
+          ))}
+        </select>
+        <label>
+          {find(id)?.name || "This person"} is {m.name}’s
           <select
-            required
             className="input"
-            aria-label="Memorial"
-            value={id}
-            onChange={(e) => pick(e.target.value)}
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value);
+              setOwn(inverse(e.target.value)[0]);
+            }}
           >
-            <option value="">Select a memorial with an owner</option>
-            {options.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {p.birth_date.slice(0, 4)}
-              </option>
+            {roles.map((r) => (
+              <option key={r}>{r}</option>
             ))}
           </select>
-          <label>
-            {find(id)?.name || "This person"} is {m.name}’s
-            <select
-              className="input"
-              value={role}
-              onChange={(e) => {
-                setRole(e.target.value);
-                setOwn(inverse(e.target.value)[0]);
-              }}
-            >
-              {roles.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {m.name} is their
-            <select
-              className="input"
-              value={own}
-              onChange={(e) => setOwn(e.target.value)}
-            >
-              {inverse(role).map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
-          </label>
-          <button className="btn" disabled={busy || !id}>
-            {find(id)?.created_by === me
-              ? "Link both memorials"
-              : "Request family link"}
-          </button>
-        </form>
-      ) : (
-        <p className="sub">Only the memorial owner can add a family link.</p>
-      )}
+        </label>
+        <label>
+          {m.name} is their
+          <select
+            className="input"
+            value={own}
+            onChange={(e) => setOwn(e.target.value)}
+          >
+            {inverse(role).map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <button className="btn" disabled={busy || !id}>
+          {busy ? "Sending…" : "Request family link"}
+        </button>
+      </form>
       <p role="status">{msg}</p>
     </section>
   );
